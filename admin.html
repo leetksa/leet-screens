@@ -1,0 +1,55 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>leet · التحكم بالشاشات</title>
+<style>
+:root{--o:#762F35;--b:#F1E4D5}
+body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:var(--b);color:#2b1a1c}
+header{background:var(--o);color:var(--b);padding:18px 20px;font-size:20px;font-weight:700}
+main{max-width:760px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 4px #0002}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,select,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #c9b8a6}
+input.name{flex:1;min-width:120px}
+button{background:var(--o);color:#fff;border:0;cursor:pointer}
+button.alt{background:#fff;color:var(--o);border:1px solid var(--o)}
+.chk label{display:inline-block;margin:4px 0 4px 12px}
+small{color:#7a6a5c} #st{margin:8px 0;font-weight:600}
+</style></head><body>
+<header>leet · التحكم بالشاشات</header><main>
+<div class="card row"><input id="key" type="password" placeholder="مفتاح الإدارة"><button onclick="load()">دخول</button></div>
+<div id="app" hidden>
+ <div class="card"><b>تطبيق على كل الأجهزة</b>
+  <div class="row" style="margin-top:8px"><select id="all"></select><button onclick="applyAll()">طبّقي على الكل</button></div></div>
+ <div id="devs"></div>
+ <div class="row"><button onclick="save()">حفظ التغييرات</button><span id="st"></span></div>
+ <small>الشاشة تتحدّث خلال ~٢٠ ثانية من الحفظ. اختاري أكثر من صفحة لتدور تلقائيًا.</small>
+</div></main>
+<script src="config.js"></script>
+<script>
+let cfg={devices:{},labels:{}}; const $=id=>document.getElementById(id);
+const key=()=>$("key").value.trim();
+async function load(){
+  try{const r=await fetch(LEET_API+"?action=admin&key="+encodeURIComponent(key()));const j=await r.json();
+    if(j.error){alert("المفتاح غير صحيح");return}
+    cfg=j.cfg||{devices:{},labels:{}};cfg.devices=cfg.devices||{};cfg.labels=cfg.labels||{};render();$("app").hidden=false;
+  }catch(e){alert("تعذّر الاتصال")}
+}
+function render(){
+  $("all").innerHTML=Object.entries(LEET_PAGES).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join("");
+  $("devs").innerHTML=LEET_DEVICES.map(d=>{
+    const c=cfg.devices[d]||{pages:["black"],sec:30};
+    return `<div class="card" data-d="${d}"><div class="row"><input class="name" value="${cfg.labels[d]||"جهاز "+d.slice(1)}" placeholder="اسم الجهاز"><small>رابط الجهاز: ?d=${d}</small></div>
+    <div class="chk" style="margin-top:8px">${Object.entries(LEET_PAGES).map(([k,p])=>`<label><input type="checkbox" value="${k}" ${c.pages.includes(k)?"checked":""}> ${p.name}</label>`).join("")}</div>
+    <div class="row" style="margin-top:6px"><small>مدة كل صفحة عند التدوير (ثانية)</small><input class="sec" type="number" min="5" value="${c.sec||30}" style="width:80px"></div></div>`}).join("");
+}
+document.addEventListener("change",e=>{const t=e.target;if(t.type!=="checkbox")return;const c=t.closest(".card");if(!c)return;
+  if(t.value==="black"&&t.checked)c.querySelectorAll("input[type=checkbox]").forEach(b=>{if(b!==t)b.checked=false});
+  else if(t.checked){const bl=c.querySelector("input[value=black]");if(bl)bl.checked=false}});
+function applyAll(){const k=$("all").value;document.querySelectorAll("#devs .card").forEach(c=>c.querySelectorAll("input[type=checkbox]").forEach(b=>b.checked=(b.value===k)));}
+function collect(){document.querySelectorAll("#devs .card").forEach(c=>{const d=c.dataset.d;
+  const pages=[...c.querySelectorAll("input[type=checkbox]:checked")].map(b=>b.value);
+  cfg.devices[d]={pages:pages.length?pages:["black"],sec:+c.querySelector(".sec").value||30};
+  cfg.labels[d]=c.querySelector(".name").value;});}
+async function save(){collect();$("st").textContent="جاري الحفظ…";
+  try{const r=await fetch(LEET_API+"?action=set&key="+encodeURIComponent(key())+"&cfg="+encodeURIComponent(JSON.stringify(cfg)));
+    const j=await r.json();$("st").textContent=j.ok?"تم الحفظ ✓":"فشل: "+(j.error||"");}catch(e){$("st").textContent="تعذّر الاتصال"}}
+</script></body></html>
