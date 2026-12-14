@@ -1,6 +1,10 @@
 <!doctype html><html lang="ar"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>leet screen</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none;-webkit-user-select:none;user-select:none}
 #v{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -34,5 +38,6 @@ async function poll(){
 }
 try{const s=localStorage.getItem("leet_cfg_"+dev); if(s){last=s;apply(JSON.parse(s))}else apply({pages:["black"]})}catch(e){apply({pages:["black"]})}
 poll(); setInterval(poll,POLL);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 </script></body></html>
